@@ -1,0 +1,57 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Armazéns</h1>
+      <p class="page-subtitle">Depósitos que agrupam as localizações físicas.</p>
+    </div>
+    <button mat-flat-button type="button" (click)="novo()">Novo armazém</button>
+  </header>
+
+  <div class="table-card">
+    <table mat-table [dataSource]="armazens()" class="full-width">
+      <ng-container matColumnDef="codigo">
+        <th mat-header-cell *matHeaderCellDef>Código</th>
+        <td mat-cell *matCellDef="let armazem">{{ armazem.codigo }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="nome">
+        <th mat-header-cell *matHeaderCellDef>Nome</th>
+        <td mat-cell *matCellDef="let armazem">{{ armazem.nome }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="ativo">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let armazem">
+          <span class="badge" [class.badge-inativo]="!armazem.ativo">
+            {{ armazem.ativo ? 'Ativo' : 'Inativo' }}
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let armazem" class="acoes">
+          <button mat-button type="button" (click)="editar(armazem)">Editar</button>
+          @if (armazem.ativo) {
+            <button mat-button type="button" color="warn" (click)="inativar(armazem)">Inativar</button>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let row; columns: colunas"></tr>
+    </table>
+
+    @if (!carregando() && armazens().length === 0) {
+      <p class="empty">Nenhum armazém cadastrado.</p>
+    }
+
+    <mat-paginator
+      [length]="total()"
+      [pageSize]="tamanho()"
+      [pageIndex]="pagina()"
+      [pageSizeOptions]="[5, 10, 20, 50]"
+      (page)="onPage($event)"
+    />
+  </div>
+</section>

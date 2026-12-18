@@ -1,0 +1,62 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Produtos</h1>
+      <p class="page-subtitle">SKUs disponíveis para recebimento, armazenagem e expedição.</p>
+    </div>
+    <button mat-flat-button type="button" (click)="novo()">Novo produto</button>
+  </header>
+
+  <div class="table-card">
+    <table mat-table [dataSource]="produtos()" class="full-width">
+      <ng-container matColumnDef="sku">
+        <th mat-header-cell *matHeaderCellDef>SKU</th>
+        <td mat-cell *matCellDef="let produto">{{ produto.sku }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="nome">
+        <th mat-header-cell *matHeaderCellDef>Nome</th>
+        <td mat-cell *matCellDef="let produto">{{ produto.nome }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="unidade">
+        <th mat-header-cell *matHeaderCellDef>Unidade</th>
+        <td mat-cell *matCellDef="let produto">{{ produto.unidade }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="ativo">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let produto">
+          <span class="badge" [class.badge-inativo]="!produto.ativo">
+            {{ produto.ativo ? 'Ativo' : 'Inativo' }}
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let produto" class="acoes">
+          <button mat-button type="button" (click)="editar(produto)">Editar</button>
+          @if (produto.ativo) {
+            <button mat-button type="button" color="warn" (click)="inativar(produto)">Inativar</button>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let row; columns: colunas"></tr>
+    </table>
+
+    @if (!carregando() && produtos().length === 0) {
+      <p class="empty">Nenhum produto cadastrado.</p>
+    }
+
+    <mat-paginator
+      [length]="total()"
+      [pageSize]="tamanho()"
+      [pageIndex]="pagina()"
+      [pageSizeOptions]="[5, 10, 20, 50]"
+      (page)="onPage($event)"
+    />
+  </div>
+</section>

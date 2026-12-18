@@ -1,33 +1,28 @@
-import { Component, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { PingService } from './core/ping.service';
-
-type BackendStatus = 'unknown' | 'checking' | 'online' | 'offline';
+import { Component, signal } from '@angular/core';
+import { MatListModule } from '@angular/material/list';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    MatToolbarModule,
+    MatSidenavModule,
+    MatListModule,
+  ],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
 export class App {
-  private readonly pingService = inject(PingService);
-
-  protected readonly title = signal('Logistic MVP');
-  protected readonly backendStatus = signal<BackendStatus>('unknown');
-  protected readonly databaseStatus = signal('-');
-
-  protected checkBackend(): void {
-    this.backendStatus.set('checking');
-    this.pingService.ping().subscribe({
-      next: (response) => {
-        this.backendStatus.set('online');
-        this.databaseStatus.set(response.database);
-      },
-      error: () => {
-        this.backendStatus.set('offline');
-        this.databaseStatus.set('-');
-      },
-    });
-  }
+  protected readonly menuAberto = signal(true);
+  protected readonly links = [
+    { path: '/produtos', label: 'Produtos' },
+    { path: '/parceiros', label: 'Parceiros' },
+    { path: '/armazens', label: 'Armazéns' },
+    { path: '/localizacoes', label: 'Localizações' },
+  ];
 }

@@ -1,0 +1,74 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Localizações</h1>
+      <p class="page-subtitle">Endereços físicos no formato rua-prédio-nível (ex.: A-01-02).</p>
+    </div>
+    <button mat-flat-button type="button" (click)="nova()">Nova localização</button>
+  </header>
+
+  <div class="table-card">
+    <div class="filter-bar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Filtrar por armazém</mat-label>
+        <mat-select [value]="filtroArmazem()" (selectionChange)="onFiltro($event)">
+          <mat-option [value]="null">Todos</mat-option>
+          @for (armazem of armazens(); track armazem.id) {
+            <mat-option [value]="armazem.id">{{ armazem.codigo }} - {{ armazem.nome }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <table mat-table [dataSource]="localizacoes()" class="full-width">
+      <ng-container matColumnDef="codigo">
+        <th mat-header-cell *matHeaderCellDef>Código</th>
+        <td mat-cell *matCellDef="let localizacao">{{ localizacao.codigo }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="armazem">
+        <th mat-header-cell *matHeaderCellDef>Armazém</th>
+        <td mat-cell *matCellDef="let localizacao">{{ localizacao.armazemCodigo }} - {{ localizacao.armazemNome }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="capacidade">
+        <th mat-header-cell *matHeaderCellDef>Capacidade</th>
+        <td mat-cell *matCellDef="let localizacao">{{ localizacao.capacidade ?? '—' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="ativo">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let localizacao">
+          <span class="badge" [class.badge-inativo]="!localizacao.ativo">
+            {{ localizacao.ativo ? 'Ativa' : 'Inativa' }}
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let localizacao" class="acoes">
+          <button mat-button type="button" (click)="editar(localizacao)">Editar</button>
+          @if (localizacao.ativo) {
+            <button mat-button type="button" color="warn" (click)="inativar(localizacao)">Inativar</button>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let row; columns: colunas"></tr>
+    </table>
+
+    @if (!carregando() && localizacoes().length === 0) {
+      <p class="empty">Nenhuma localização cadastrada.</p>
+    }
+
+    <mat-paginator
+      [length]="total()"
+      [pageSize]="tamanho()"
+      [pageIndex]="pagina()"
+      [pageSizeOptions]="[5, 10, 20, 50]"
+      (page)="onPage($event)"
+    />
+  </div>
+</section>

@@ -9,7 +9,7 @@ Sistema básico de logística: **Recebimento → Armazenagem → Estoque → Ped
 ## Status
 
 - [x] **Fase 0** — Setup (backend, frontend, banco, CORS e README)
-- [ ] **Fase 1** — Cadastros
+- [x] **Fase 1** — Cadastros (produto, parceiro, armazém e localização)
 - [ ] **Fase 2** — Recebimento
 - [ ] **Fase 3** — Armazenagem
 - [ ] **Fase 4** — Estoque e consulta
@@ -80,7 +80,7 @@ cd frontend
 npm start
 ```
 
-Acesse http://localhost:4200 e clique em **Testar conexão com o backend**.
+Acesse http://localhost:4200. O menu lateral traz as telas de **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação.
 
 ### 4. Testes
 
@@ -103,9 +103,34 @@ curl http://localhost:8080/api/ping
 
 # Health do Actuator
 curl http://localhost:8080/actuator/health
-```
 
-Exemplos de produtos, recebimentos e pedidos entram no README a cada fase.
+# Produto
+curl -X POST http://localhost:8080/api/produtos \
+  -H "Content-Type: application/json" \
+  -d '{"sku":"SKU-001","nome":"Parafuso","unidade":"UN"}'
+
+curl "http://localhost:8080/api/produtos?page=0&size=10&sort=nome"
+
+# Parceiro
+curl -X POST http://localhost:8080/api/parceiros \
+  -H "Content-Type: application/json" \
+  -d '{"tipo":"FORNECEDOR","nome":"ACME","documento":"12.345.678/0001-90"}'
+
+# Armazém
+curl -X POST http://localhost:8080/api/armazens \
+  -H "Content-Type: application/json" \
+  -d '{"codigo":"ARM-01","nome":"Armazém Central"}'
+
+# Localização (armazemId = 1)
+curl -X POST http://localhost:8080/api/localizacoes \
+  -H "Content-Type: application/json" \
+  -d '{"codigo":"A-01-02","armazemId":1,"capacidade":100}'
+
+curl "http://localhost:8080/api/localizacoes?armazemId=1"
+
+# Inativar um produto (soft delete)
+curl -X DELETE http://localhost:8080/api/produtos/1
+```
 
 ## Configuração
 
@@ -164,10 +189,23 @@ Regras de negócio:
 2. Não é possível separar mais do que o saldo disponível.
 3. Só é possível expedir um pedido `SEPARADO`.
 
-## Endpoints planejados
+## Endpoints
+
+### Cadastros (Fase 1, implementados)
 
 ```
-GET/POST/PUT   /api/produtos, /api/parceiros, /api/localizacoes
+GET/POST        /api/produtos          GET/PUT/DELETE /api/produtos/{id}
+GET/POST        /api/parceiros         GET/PUT/DELETE /api/parceiros/{id}
+GET/POST        /api/armazens          GET/PUT/DELETE /api/armazens/{id}
+GET/POST        /api/localizacoes      GET/PUT/DELETE /api/localizacoes/{id}
+```
+
+Listagens aceitam `page`, `size` e `sort` (ex.: `?page=0&size=20&sort=nome`). Localizações aceitam também `armazemId`.
+O `DELETE` inativa o registro (soft delete); ele não é apagado do banco.
+
+### Fluxo de estoque (planejado)
+
+```
 POST           /api/recebimentos
 POST           /api/recebimentos/{id}/itens/{itemId}/conferir
 POST           /api/recebimentos/{id}/concluir
@@ -271,6 +309,24 @@ Consequência: o schema é reproduzível; nunca alteramos tabelas pelo Hibernate
 Contexto: o Angular 22 usa Vitest como runner padrão; Karma foi descontinuado.
 Decisão: seguir o padrão do Angular 22.
 Consequência: testes mais rápidos e sem navegador; a sintaxe dos specs continua familiar (describe/it/expect).
+
+### ADR-007: `PageResponse` próprio em vez de serializar `Page`
+
+Contexto: expor `Page` do Spring Data acopla a API ao framework e gera avisos de serialização.
+Decisão: converter para um record `PageResponse<T>` (`content`, `page`, `size`, `totalElements`, `totalPages`).
+Consequência: contrato estável e explícito, consumido diretamente pelo Angular.
+
+### ADR-008: `DELETE` inativa o registro (soft delete)
+
+Contexto: produtos e localizações são referenciados por movimentações futuras; apagar quebraria o histórico.
+Decisão: `DELETE /api/{recurso}/{id}` marca `ativo = false`. O campo `ativo` também pode ser alterado no `PUT`.
+Consequência: histórico preservado; as listas mostram o status e o front oferece “Inativar”.
+
+### ADR-009: Angular Material + Reactive Forms
+
+Contexto: precisamos de tabelas, paginação, selects e diálogos consistentes.
+Decisão: Angular Material 22 com componentes standalone e formulários reativos tipados (`NonNullableFormBuilder`).
+Consequência: UI consistente sem CSS próprio extenso; o tema fica em `angular.json`.
 
 ## Capturas de tela
 

@@ -1,31 +1,37 @@
 :host {
-  display: block;
-  min-height: 100vh;
-  background: #f4f6f8;
-  color: #1f2933;
-  font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
 }
 
 .topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 2rem;
   background: #0f2a43;
   color: #fff;
+  gap: 0.5rem;
+
+  .menu-button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.25rem;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+  }
 
   .brand {
-    font-size: 1.25rem;
-    font-weight: 700;
+    font-size: 1.15rem;
     letter-spacing: 0.02em;
 
-    span {
+    strong {
       color: #38bdf8;
-      margin-left: 0.25rem;
     }
   }
 
-  .tag {
+  .spacer {
+    flex: 1;
+  }
+
+  .fase {
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -33,98 +39,35 @@
   }
 }
 
-.content {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 2.5rem 1.5rem;
-  display: grid;
-  gap: 1.5rem;
-  grid-template-columns: 1.6fr 1fr;
-
-  @media (max-width: 720px) {
-    grid-template-columns: 1fr;
-  }
+.shell {
+  flex: 1;
 }
 
-.hero,
-.phases {
+.sidenav {
+  width: 210px;
   background: #fff;
-  border-radius: 0.75rem;
-  padding: 2rem;
-  box-shadow: 0 8px 24px rgba(15, 42, 67, 0.08);
-}
 
-h1 {
-  margin: 0 0 0.75rem;
-  font-size: 2rem;
-}
-
-h2 {
-  margin-top: 0;
-  font-size: 1.1rem;
-}
-
-p {
-  color: #52606d;
-  line-height: 1.6;
-}
-
-.check {
-  margin-top: 0.5rem;
-  padding: 0.7rem 1.2rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: #0f2a43;
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-
-  &:hover:not(:disabled) {
-    background: #1b4468;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: wait;
+  a.active {
+    background: #e8f1fb;
+    font-weight: 600;
   }
 }
 
-.status {
-  display: flex;
-  gap: 2rem;
-  margin: 1.5rem 0 0;
-
-  div {
-    display: grid;
-    gap: 0.15rem;
-  }
-
-  dt {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #7b8794;
-  }
-
-  dd {
-    margin: 0;
-    font-weight: 700;
-    text-transform: capitalize;
-  }
+.content {
+  padding: 1.5rem;
+  background: #f4f6f8;
 }
 
-.status-value.online {
-  color: #0f7b4d;
-}
+@media (max-width: 720px) {
+  .sidenav {
+    width: 160px;
+  }
 
-.status-value.offline {
-  color: #b42318;
-}
+  .content {
+    padding: 1rem;
+  }
 
-.phases ol {
-  margin: 0;
-  padding-left: 1.25rem;
-  color: #52606d;
-  line-height: 1.9;
+  .fase {
+    display: none;
+  }
 }

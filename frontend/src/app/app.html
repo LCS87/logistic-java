@@ -1,51 +1,22 @@
-<header class="topbar">
-  <span class="brand">Logistic<span>MVP</span></span>
-  <span class="tag">Fase 0 · Setup</span>
-</header>
+<mat-toolbar class="topbar">
+  <button type="button" class="menu-button" (click)="menuAberto.set(!menuAberto())" aria-label="Alternar menu">
+    ☰
+  </button>
+  <span class="brand">Logistic <strong>MVP</strong></span>
+  <span class="spacer"></span>
+  <span class="fase">Fase 1 · Cadastros</span>
+</mat-toolbar>
 
-<main class="content">
-  <section class="hero">
-    <h1>{{ title() }}</h1>
-    <p>
-      Base do sistema de logística: recebimento, armazenagem, estoque e expedição.
-      O backend é Spring Boot e o frontend é Angular.
-    </p>
-
-    <button type="button" class="check" (click)="checkBackend()" [disabled]="backendStatus() === 'checking'">
-      @if (backendStatus() === 'checking') {
-        Verificando...
-      } @else {
-        Testar conexão com o backend
+<mat-sidenav-container class="shell">
+  <mat-sidenav [opened]="menuAberto()" mode="side" class="sidenav">
+    <mat-nav-list>
+      @for (link of links; track link.path) {
+        <a mat-list-item [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
       }
-    </button>
+    </mat-nav-list>
+  </mat-sidenav>
 
-    <dl class="status">
-      <div>
-        <dt>Backend</dt>
-        <dd class="status-value" [class.online]="backendStatus() === 'online'" [class.offline]="backendStatus() === 'offline'">
-          {{ backendStatus() }}
-        </dd>
-      </div>
-      <div>
-        <dt>Banco de dados</dt>
-        <dd class="status-value" [class.online]="databaseStatus() === 'up'" [class.offline]="databaseStatus() === 'down'">
-          {{ databaseStatus() }}
-        </dd>
-      </div>
-    </dl>
-  </section>
-
-  <section class="phases">
-    <h2>Próximas fases</h2>
-    <ol>
-      <li>Cadastros</li>
-      <li>Recebimento</li>
-      <li>Armazenagem</li>
-      <li>Estoque e consulta</li>
-      <li>Expedição</li>
-      <li>Acabamento</li>
-    </ol>
-  </section>
-</main>
-
-<router-outlet />
+  <mat-sidenav-content class="content">
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>
