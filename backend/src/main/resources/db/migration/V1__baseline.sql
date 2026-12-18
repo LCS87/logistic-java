@@ -1,0 +1,3 @@
+-- Fase 0: baseline do schema.
+-- As tabelas de domínio (produto, parceiro, armazém, estoque, movimentação,
+-- recebimento, pedido de saída e expedição) começam na fase 1.

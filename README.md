@@ -1,0 +1,277 @@
+# Logistic MVP
+
+Sistema básico de logística: **Recebimento → Armazenagem → Estoque → Pedido de saída → Separação → Expedição**.
+
+- Backend: Java 21 + Spring Boot 4.2
+- Frontend: Angular 22 (standalone components, Vitest como runner de testes)
+- Banco: PostgreSQL 17 em Docker
+
+## Status
+
+- [x] **Fase 0** — Setup (backend, frontend, banco, CORS e README)
+- [ ] **Fase 1** — Cadastros
+- [ ] **Fase 2** — Recebimento
+- [ ] **Fase 3** — Armazenagem
+- [ ] **Fase 4** — Estoque e consulta
+- [ ] **Fase 5** — Expedição
+- [ ] **Fase 6** — Acabamento (dashboard, inventário, JWT, testes)
+
+## Escopo (MVP)
+
+| Módulo | O que faz |
+| --- | --- |
+| Cadastros | Produtos (SKU), fornecedores, clientes, armazéns e localizações (rua/prédio/nível) |
+| Recebimento (entrada) | Registra a chegada, confere quantidades e lotes e fecha a entrada |
+| Armazenagem | Endereça os itens recebidos em uma localização do armazém |
+| Estoque | Saldo por produto e localização + histórico de movimentações |
+| Expedição (saída) | Pedido de saída, separação (picking), conferência e despacho |
+| Inventário | Ajuste manual de saldo com justificativa |
+| Dashboard | Estoque total, entradas e saídas do dia, pedidos pendentes |
+
+Fora do MVP: roteirização, integração com transportadora, nota fiscal, coletor/código de barras, multi-empresa.
+
+## Estrutura
+
+```
+logistic-java/
+├── backend/            Spring Boot (pacotes por módulo)
+├── frontend/           Angular (features por módulo)
+├── docs/               Documentação complementar
+├── docker-compose.yml  PostgreSQL
+└── README.md
+```
+
+## Pré-requisitos
+
+- Java 21
+- Docker + Docker Compose
+- Node.js 22+ e npm
+
+O Maven não precisa estar instalado: use o wrapper (`mvnw` / `mvnw.cmd`).
+
+## Como rodar
+
+### 1. Banco de dados
+
+```powershell
+docker compose up -d db
+```
+
+O PostgreSQL fica em `localhost:5432`, banco `logistic`, usuário `logistic`, senha `logistic`.
+Para conferir a saúde: `docker compose ps`.
+
+### 2. Backend
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+- API: http://localhost:8080
+- Health: http://localhost:8080/actuator/health
+- Ping: http://localhost:8080/api/ping
+
+As migrations do Flyway rodam automaticamente na inicialização (`src/main/resources/db/migration`).
+
+### 3. Frontend
+
+```powershell
+cd frontend
+npm start
+```
+
+Acesse http://localhost:4200 e clique em **Testar conexão com o backend**.
+
+### 4. Testes
+
+```powershell
+# backend (usa Testcontainers: o Docker precisa estar em execução)
+cd backend
+.\mvnw.cmd test
+
+# frontend
+cd frontend
+npm test -- --watch=false
+```
+
+## Exemplos de requisição
+
+```bash
+# Ping (backend + banco)
+curl http://localhost:8080/api/ping
+# {"status":"ok","database":"up","timestamp":"..."}
+
+# Health do Actuator
+curl http://localhost:8080/actuator/health
+```
+
+Exemplos de produtos, recebimentos e pedidos entram no README a cada fase.
+
+## Configuração
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/logistic` | URL do banco |
+| `DB_USER` | `logistic` | Usuário do banco |
+| `DB_PASSWORD` | `logistic` | Senha do banco |
+| `SERVER_PORT` | `8080` | Porta do backend |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Origens liberadas (separadas por vírgula) |
+
+A URL do backend no frontend fica em `frontend/src/environments/environment.ts`.
+
+## Solução de problemas
+
+### Porta em uso
+
+Se `8080` ou `4200` já estiverem ocupadas por outro projeto:
+
+```powershell
+# backend na 8082, liberando o frontend na 4300
+$env:SERVER_PORT='8082'
+$env:CORS_ALLOWED_ORIGINS='http://localhost:4300'
+cd backend; .\mvnw.cmd spring-boot:run
+
+# em outro terminal
+cd frontend
+npm start -- --port 4300
+```
+
+Nesse caso ajuste `apiBaseUrl` em `frontend/src/environments/environment.ts` para `http://localhost:8082/api`.
+
+### Docker
+
+Os testes de integração e o banco exigem o Docker Desktop em execução (`docker info` deve responder).
+
+## Modelo de dados (resumo)
+
+- `produto` (sku, nome, unidade, ativo)
+- `parceiro` (tipo: FORNECEDOR ou CLIENTE, nome, documento)
+- `armazem`, `localizacao` (código `A-01-02`, armazém, capacidade opcional)
+- `recebimento`, `recebimento_item` (fornecedor, status, produto, qtd esperada, qtd conferida, lote)
+- `estoque` (produto, localização, lote, quantidade)
+- `movimentacao` (tipo: ENTRADA, ARMAZENAGEM, SAIDA, AJUSTE; produto, origem, destino, qtd, data, usuário)
+- `pedido_saida`, `pedido_saida_item` (cliente, status, produto, qtd)
+- `expedicao` (pedido, transportadora/placa, data de despacho)
+
+Status:
+
+- Recebimento: `ABERTO → EM_CONFERENCIA → CONCLUIDO` (ou `CANCELADO`)
+- Pedido de saída: `CRIADO → EM_SEPARACAO → SEPARADO → EXPEDIDO`
+
+Regras de negócio:
+
+1. O estoque nunca é editado direto. Toda alteração gera uma `movimentacao` (livro-razão).
+2. Não é possível separar mais do que o saldo disponível.
+3. Só é possível expedir um pedido `SEPARADO`.
+
+## Endpoints planejados
+
+```
+GET/POST/PUT   /api/produtos, /api/parceiros, /api/localizacoes
+POST           /api/recebimentos
+POST           /api/recebimentos/{id}/itens/{itemId}/conferir
+POST           /api/recebimentos/{id}/concluir
+POST           /api/armazenagem            (produto, origem, destino, qtd)
+GET            /api/estoque?produto=&localizacao=
+GET            /api/movimentacoes
+POST           /api/pedidos-saida
+POST           /api/pedidos-saida/{id}/separar
+POST           /api/pedidos-saida/{id}/expedir
+GET            /api/dashboard
+```
+
+## Boas práticas adotadas
+
+- DTOs na API, sem expor entidades.
+- `@ControllerAdvice` para erros padronizados (a partir da fase 1).
+- Operações de estoque em `@Transactional`.
+- Migrations com Flyway, sem `ddl-auto=update` (usamos `validate`).
+- Commits pequenos por funcionalidade.
+
+## Estratégia de deploy
+
+### Hoje (desenvolvimento)
+
+```powershell
+docker compose up -d db          # banco
+cd backend; .\mvnw.cmd spring-boot:run
+cd frontend; npm start
+```
+
+### Imagens Docker (a partir da fase 6)
+
+O plano é empacotar cada aplicação em uma imagem e orquestrar tudo pelo Compose:
+
+```bash
+# Backend (multi-stage: Maven -> JRE 21)
+docker build -t logistic-backend ./backend
+
+# Frontend (multi-stage: Node -> Nginx)
+docker build -t logistic-frontend ./frontend
+
+# Subir banco + backend + frontend
+docker compose --profile full up --build
+```
+
+O `docker-compose.yml` ganhará os serviços `backend` e `frontend` no perfil `full` na fase 6, quando essas imagens forem criadas e testadas.
+
+## Checklist antes de merge
+
+- [ ] `mvnw test` verde no backend
+- [ ] `npm test -- --watch=false` e `npm run build` verdes no frontend
+- [ ] Migrations aplicam do zero (`docker compose down -v` + subir de novo)
+- [ ] Fluxo principal testado manualmente no front
+- [ ] Sem segredos, senhas ou arquivos `.env` no commit
+- [ ] README e ADRs atualizados
+- [ ] Commits pequenos e descritivos
+
+## Ordem de prioridade na implementação
+
+1. **Controle de concorrência** (crítico para estoque)
+2. **Paginação** (essencial para performance)
+3. **Logs estruturados** (facilita debug)
+4. **Tratamento de erros robusto** (melhora UX)
+5. **Testes de integração** (garante qualidade)
+6. **Documentação viva** (README e ADRs sempre atualizados)
+
+## Decisões arquiteturais (ADRs)
+
+### ADR-001: Monorepo com `backend/` e `frontend/`
+
+Contexto: o sistema tem duas aplicações que evoluem juntas.
+Decisão: manter as duas no mesmo repositório, com o Compose na raiz.
+Consequência: um único clone sobe o ambiente inteiro; CI pode filtrar por pasta.
+
+### ADR-002: Spring Boot 4 em vez de 3
+
+Contexto: o plano original previa Spring Boot 3, mas o Spring Initializr não oferece mais a linha 3.x.
+Decisão: usar Spring Boot 4.2 (geração atual) com Java 21.
+Consequência: APIs novas de starters (`spring-boot-starter-webmvc`); a documentação oficial deve ser a do Boot 4.
+
+### ADR-003: Estoque como livro-razão
+
+Contexto: saldo pode ser alterado por entrada, armazenagem, saída e ajuste.
+Decisão: nenhuma alteração direta em `estoque`; toda mudança gera uma `movimentacao` com origem, destino e quantidade.
+Consequência: rastreabilidade total; o saldo pode ser reconstruído a partir do histórico.
+
+### ADR-004: PostgreSQL em Docker e Testcontainers nos testes
+
+Contexto: precisamos do mesmo banco em desenvolvimento e teste.
+Decisão: Compose para o dia a dia e Testcontainers nos testes de integração.
+Consequência: testes exigem Docker em execução, mas rodam contra o banco real.
+
+### ADR-005: Flyway desde a fase 0
+
+Contexto: o schema vai evoluir em todas as fases.
+Decisão: migrations versionadas e `ddl-auto=validate`.
+Consequência: o schema é reproduzível; nunca alteramos tabelas pelo Hibernate.
+
+### ADR-006: Vitest no frontend em vez de Karma/Jasmine
+
+Contexto: o Angular 22 usa Vitest como runner padrão; Karma foi descontinuado.
+Decisão: seguir o padrão do Angular 22.
+Consequência: testes mais rápidos e sem navegador; a sintaxe dos specs continua familiar (describe/it/expect).
+
+## Capturas de tela
+
+Serão adicionadas em `docs/screenshots/` conforme as telas forem implementadas.

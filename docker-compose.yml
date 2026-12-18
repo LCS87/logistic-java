@@ -1,0 +1,22 @@
+name: logistic
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: logistic-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-logistic}
+      POSTGRES_USER: ${POSTGRES_USER:-logistic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logistic}
+    ports:
+      - "5432:5432"
+    volumes:
+      - logistic-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  logistic-pgdata:
