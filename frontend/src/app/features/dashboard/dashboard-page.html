@@ -1,0 +1,44 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-subtitle">Visão geral do armazém em tempo real.</p>
+    </div>
+  </header>
+
+  @if (resumo(); as resumo) {
+    <div class="kpi-grid">
+      <article class="kpi">
+        <span class="kpi-label">Saldo total</span>
+        <strong class="kpi-value">{{ resumo.saldoTotal }}</strong>
+        <span class="kpi-hint">{{ resumo.saldosAtivos }} saldo(s) ativo(s)</span>
+      </article>
+
+      <article class="kpi kpi-entrada">
+        <span class="kpi-label">Entradas hoje</span>
+        <strong class="kpi-value">{{ resumo.entradasHoje }}</strong>
+        <span class="kpi-hint">unidades recebidas</span>
+      </article>
+
+      <article class="kpi kpi-saida">
+        <span class="kpi-label">Saídas hoje</span>
+        <strong class="kpi-value">{{ resumo.saidasHoje }}</strong>
+        <span class="kpi-hint">unidades separadas</span>
+      </article>
+
+      <article class="kpi kpi-pendente">
+        <span class="kpi-label">Pedidos pendentes</span>
+        <strong class="kpi-value">{{ resumo.pedidosPendentes }}</strong>
+        <span class="kpi-hint">criados, em separação ou separados</span>
+      </article>
+
+      <article class="kpi">
+        <span class="kpi-label">Recebimentos abertos</span>
+        <strong class="kpi-value">{{ resumo.recebimentosAbertos }}</strong>
+        <span class="kpi-hint">aguardando conferência ou conclusão</span>
+      </article>
+    </div>
+  } @else {
+    <p class="empty">Carregando indicadores...</p>
+  }
+</section>

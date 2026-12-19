@@ -24,4 +24,6 @@ public interface RecebimentoRepository extends JpaRepository<Recebimento, Long> 
 
     @EntityGraph(attributePaths = { "fornecedor", "armazem", "doca" })
     Page<Recebimento> findByStatus(RecebimentoStatus status, Pageable pageable);
+
+    long countByStatusIn(java.util.Collection<RecebimentoStatus> statuses);
 }

@@ -57,11 +57,14 @@ public class Movimentacao {
     @Column(length = 80)
     private String referencia;
 
+    @Column(length = 500)
+    private String observacao;
+
     protected Movimentacao() {
     }
 
     private Movimentacao(TipoMovimentacao tipo, Produto produto, Localizacao origem, Localizacao destino,
-            String lote, BigDecimal quantidade, String referencia) {
+            String lote, BigDecimal quantidade, String referencia, String observacao) {
         this.tipo = tipo;
         this.produto = produto;
         this.origem = origem;
@@ -69,21 +72,27 @@ public class Movimentacao {
         this.lote = lote == null ? "" : lote;
         this.quantidade = quantidade;
         this.referencia = referencia;
+        this.observacao = observacao;
     }
 
     public static Movimentacao entrada(Produto produto, Localizacao destino, String lote,
             BigDecimal quantidade, String referencia) {
-        return new Movimentacao(TipoMovimentacao.ENTRADA, produto, null, destino, lote, quantidade, referencia);
+        return new Movimentacao(TipoMovimentacao.ENTRADA, produto, null, destino, lote, quantidade, referencia, null);
     }
 
     public static Movimentacao armazenagem(Produto produto, Localizacao origem, Localizacao destino,
             String lote, BigDecimal quantidade) {
-        return new Movimentacao(TipoMovimentacao.ARMAZENAGEM, produto, origem, destino, lote, quantidade, null);
+        return new Movimentacao(TipoMovimentacao.ARMAZENAGEM, produto, origem, destino, lote, quantidade, null, null);
     }
 
     public static Movimentacao saida(Produto produto, Localizacao origem, String lote,
             BigDecimal quantidade, String referencia) {
-        return new Movimentacao(TipoMovimentacao.SAIDA, produto, origem, null, lote, quantidade, referencia);
+        return new Movimentacao(TipoMovimentacao.SAIDA, produto, origem, null, lote, quantidade, referencia, null);
+    }
+
+    public static Movimentacao ajuste(Produto produto, Localizacao origem, Localizacao destino,
+            String lote, BigDecimal quantidade, String observacao) {
+        return new Movimentacao(TipoMovimentacao.AJUSTE, produto, origem, destino, lote, quantidade, null, observacao);
     }
 
     public Long getId() {
@@ -124,5 +133,9 @@ public class Movimentacao {
 
     public String getReferencia() {
         return referencia;
+    }
+
+    public String getObservacao() {
+        return observacao;
     }
 }

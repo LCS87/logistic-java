@@ -26,3 +26,10 @@ management:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  security:
+    jwt:
+      secret: ${JWT_SECRET:dev-secret-troque-em-producao-0123456789}
+      expiration: ${JWT_EXPIRATION:PT2H}
+    admin:
+      email: ${ADMIN_EMAIL:admin@logistic.local}
+      senha: ${ADMIN_PASSWORD:admin123}

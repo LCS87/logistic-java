@@ -33,7 +33,7 @@ import com.logistic.produto.Produto;
 import com.logistic.produto.ProdutoRepository;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 @Testcontainers
 @Transactional
 class ArmazenagemApiTest {

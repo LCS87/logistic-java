@@ -2,7 +2,7 @@
 
 Sistema básico de logística: **Recebimento → Armazenagem → Estoque → Pedido de saída → Separação → Expedição**.
 
-- Backend: Java 21 + Spring Boot 4.2
+- Backend: Java 21 + Spring Boot 4.2 + Spring Security (JWT)
 - Frontend: Angular 22 (standalone components, Vitest como runner de testes)
 - Banco: PostgreSQL 17 em Docker
 
@@ -14,7 +14,7 @@ Sistema básico de logística: **Recebimento → Armazenagem → Estoque → Ped
 - [x] **Fase 3** — Armazenagem (saldo da doca para a localização definitiva)
 - [x] **Fase 4** — Estoque e consulta (saldos, extrato de movimentações e filtros)
 - [x] **Fase 5** — Expedição (pedido de saída, separação com baixa e despacho)
-- [ ] **Fase 6** — Acabamento (dashboard, inventário, JWT, testes)
+- [x] **Fase 6** — Acabamento (dashboard, inventário, JWT com perfis, deploy Docker e testes)
 
 ## Escopo (MVP)
 
@@ -80,7 +80,7 @@ cd frontend
 npm start
 ```
 
-Acesse http://localhost:4200. O menu lateral traz **Recebimentos**, **Armazenagem**, **Estoque**, **Expedição**, **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação. Em Recebimentos é possível criar uma entrada, conferir item a item, concluir (lançando o saldo na doca) e acompanhar o saldo da doca na tela de detalhe. Em Armazenagem o saldo é transferido para a localização definitiva, com registro no livro-razão. Em Estoque há o saldo por produto/localização e o extrato completo de movimentações, ambos com filtros e paginação. Em Expedição o pedido de saída é separado (com baixa de estoque) e despachado com transportadora/placa.
+Acesse http://localhost:4200 e faça login. No primeiro start o backend cria o admin padrão: **admin@logistic.local / admin123** (configurável por `ADMIN_EMAIL`/`ADMIN_PASSWORD`). O menu lateral traz **Dashboard**, **Recebimentos**, **Armazenagem**, **Estoque**, **Inventário**, **Expedição** e, para o perfil ADMIN, **Produtos**, **Parceiros**, **Armazéns** e **Localizações**. Em Recebimentos é possível criar uma entrada, conferir item a item, concluir (lançando o saldo na doca) e acompanhar o saldo da doca na tela de detalhe. Em Armazenagem o saldo é transferido para a localização definitiva, com registro no livro-razão. Em Estoque há o saldo por produto/localização e o extrato completo de movimentações, ambos com filtros e paginação. Em Inventário o saldo é ajustado por contagem com justificativa. Em Expedição o pedido de saída é separado (com baixa de estoque) e despachado com transportadora/placa. O Dashboard resume saldo, entradas/saídas do dia e pendências.
 
 ### 4. Testes
 
@@ -97,11 +97,19 @@ npm test -- --watch=false
 ## Exemplos de requisição
 
 ```bash
+# Login (retorna o token)
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@logistic.local","senha":"admin123"}'
+
+# Exceto o login e /actuator/health, todas as chamadas exigem:
+#   -H "Authorization: Bearer <token>"
+
 # Ping (backend + banco)
-curl http://localhost:8080/api/ping
+curl http://localhost:8080/api/ping -H "Authorization: Bearer <token>"
 # {"status":"ok","database":"up","timestamp":"..."}
 
-# Health do Actuator
+# Health do Actuator (público)
 curl http://localhost:8080/actuator/health
 
 # Produto
@@ -166,6 +174,15 @@ curl -X POST http://localhost:8080/api/pedidos-saida/1/separar
 curl -X POST http://localhost:8080/api/pedidos-saida/1/expedir \
   -H "Content-Type: application/json" \
   -d '{"transportadora":"Transportadora X","placa":"ABC1D23"}'
+
+# Dashboard
+curl http://localhost:8080/api/dashboard -H "Authorization: Bearer <token>"
+
+# Inventário: ajuste de saldo com justificativa
+curl -X POST http://localhost:8080/api/inventario/ajustes \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"produtoId":1,"localizacaoId":1,"lote":"L-1","quantidadeContada":7,"justificativa":"Contagem cíclica"}'
 ```
 
 ## Configuração
@@ -177,8 +194,12 @@ curl -X POST http://localhost:8080/api/pedidos-saida/1/expedir \
 | `DB_PASSWORD` | `logistic` | Senha do banco |
 | `SERVER_PORT` | `8080` | Porta do backend |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Origens liberadas (separadas por vírgula) |
+| `JWT_SECRET` | valor de desenvolvimento | Chave HMAC do JWT (mín. 32 bytes; troque em produção) |
+| `JWT_EXPIRATION` | `PT2H` | Validade do token |
+| `ADMIN_EMAIL` | `admin@logistic.local` | E-mail do admin criado no primeiro start |
+| `ADMIN_PASSWORD` | `admin123` | Senha inicial do admin (troque em produção) |
 
-A URL do backend no frontend fica em `frontend/src/environments/environment.ts`.
+A URL do backend no frontend fica em `frontend/src/environments/environment.ts` (dev) e `environment.prod.ts` (`/api`, usado na imagem Docker com proxy do nginx).
 
 ## Solução de problemas
 
@@ -213,6 +234,7 @@ Os testes de integração e o banco exigem o Docker Desktop em execução (`dock
 - `movimentacao` (tipo: ENTRADA, ARMAZENAGEM, SAIDA, AJUSTE; produto, origem, destino, qtd, data, usuário)
 - `pedido_saida`, `pedido_saida_item` (cliente, status, produto, qtd)
 - `expedicao` (pedido, transportadora/placa, data de despacho)
+- `usuario` (nome, e-mail, senha BCrypt, perfil ADMIN/OPERADOR)
 
 Status:
 
@@ -265,11 +287,17 @@ A armazenagem transfere saldo entre localizações e grava uma `movimentacao` de
 Status do pedido: `CRIADO → EM_SEPARACAO → SEPARADO → EXPEDIDO`.
 A separação aloca o saldo disponível (ordenado por lote e localização), baixa o estoque e grava uma `movimentacao` de `SAIDA` por alocação. O despacho só é permitido com o pedido `SEPARADO`.
 
-### Dashboard (planejado)
+### Autenticação, dashboard e inventário (Fase 6, implementados)
 
 ```
+POST           /api/auth/login
+GET            /api/auth/me
 GET            /api/dashboard
+POST           /api/inventario/ajustes
 ```
+
+Perfis: `ADMIN` pode tudo; `OPERADOR` opera o fluxo (recebimento, armazenagem, estoque, expedição, inventário) mas não escreve nos cadastros.
+Todas as rotas, exceto `/api/auth/login` e `/actuator/health`, exigem `Authorization: Bearer <token>`.
 
 ## Boas práticas adotadas
 
@@ -277,11 +305,12 @@ GET            /api/dashboard
 - `@ControllerAdvice` para erros padronizados (a partir da fase 1).
 - Operações de estoque em `@Transactional`.
 - Migrations com Flyway, sem `ddl-auto=update` (usamos `validate`).
+- Autenticação JWT stateless com perfis e senhas BCrypt.
 - Commits pequenos por funcionalidade.
 
 ## Estratégia de deploy
 
-### Hoje (desenvolvimento)
+### Desenvolvimento local
 
 ```powershell
 docker compose up -d db          # banco
@@ -289,22 +318,29 @@ cd backend; .\mvnw.cmd spring-boot:run
 cd frontend; npm start
 ```
 
-### Imagens Docker (a partir da fase 6)
+### Stack completa em Docker (testada)
 
-O plano é empacotar cada aplicação em uma imagem e orquestrar tudo pelo Compose:
+```powershell
+# 1. Artefatos
+cd backend; .\mvnw.cmd -DskipTests package; cd ..
+cd frontend; npm ci; npm run build; cd ..
 
-```bash
-# Backend (multi-stage: Maven -> JRE 21)
-docker build -t logistic-backend ./backend
+# 2. Imagens + banco + backend + frontend
+docker compose --profile full up --build -d
 
-# Frontend (multi-stage: Node -> Nginx)
-docker build -t logistic-frontend ./frontend
-
-# Subir banco + backend + frontend
-docker compose --profile full up --build
+# Frontend (nginx): http://localhost:4200
+# Backend:          http://localhost:8080
 ```
 
-O `docker-compose.yml` ganhará os serviços `backend` e `frontend` no perfil `full` na fase 6, quando essas imagens forem criadas e testadas.
+Se as portas padrão estiverem ocupadas:
+
+```powershell
+$env:FRONTEND_PORT='4201'
+$env:BACKEND_PORT='8083'
+docker compose --profile full up --build -d
+```
+
+O nginx do frontend serve o build Angular e faz proxy de `/api` para o backend. Para parar: `docker compose --profile full down` (o volume do banco é preservado).
 
 ## Checklist antes de merge
 
@@ -410,6 +446,18 @@ Consequência: SQL enxuto e tipado; o `@EntityGraph` continua evitando N+1 nas l
 Contexto: o MVP não tem coletor nem endereçamento manual de picking.
 Decisão: na separação, alocar automaticamente os saldos disponíveis (ordem de lote e localização), baixar o estoque e gravar `movimentacao` de `SAIDA` por alocação; se faltar saldo, a transação inteira sofre rollback.
 Consequência: uma única transação garante consistência entre pedido e estoque; o despacho apenas registra a expedição.
+
+### ADR-015: JWT stateless com perfis
+
+Contexto: o MVP precisa de login sem servidor de sessão e com dois níveis de acesso.
+Decisão: Spring Security com JWT HS256 assinado pelo próprio backend (`JwtEncoder`/`JwtDecoder`), claim `perfil` convertida em `ROLE_ADMIN`/`ROLE_OPERADOR`; senhas com BCrypt.
+Consequência: API stateless e testável; o segredo e o admin inicial vêm de variáveis de ambiente e devem ser trocados em produção.
+
+### ADR-016: Deploy com nginx como proxy
+
+Contexto: o frontend Angular precisa consumir a API no mesmo host em produção.
+Decisão: imagem do frontend (nginx) serve o build e faz proxy de `/api` para o serviço `backend`; o Compose `full` orquestra banco, backend e frontend.
+Consequência: sem CORS em produção e uma única URL de acesso; o build de produção usa `environment.prod.ts` com `apiBaseUrl: '/api'`.
 
 
 ## Capturas de tela

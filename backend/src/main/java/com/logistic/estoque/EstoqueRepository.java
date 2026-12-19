@@ -45,4 +45,10 @@ public interface EstoqueRepository extends JpaRepository<Estoque, Long> {
             @Param("produtoId") Long produtoId,
             @Param("localizacaoId") Long localizacaoId,
             Pageable pageable);
+
+    @Query("select coalesce(sum(e.quantidade), 0) from Estoque e")
+    java.math.BigDecimal somarQuantidades();
+
+    @Query("select count(e) from Estoque e where e.quantidade > 0")
+    long contarSaldosAtivos();
 }

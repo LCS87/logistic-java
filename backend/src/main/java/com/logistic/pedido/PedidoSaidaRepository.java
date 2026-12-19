@@ -24,4 +24,6 @@ public interface PedidoSaidaRepository extends JpaRepository<PedidoSaida, Long> 
 
     @EntityGraph(attributePaths = "cliente")
     Page<PedidoSaida> findByStatus(PedidoSaidaStatus status, Pageable pageable);
+
+    long countByStatusIn(java.util.Collection<PedidoSaidaStatus> statuses);
 }

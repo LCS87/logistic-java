@@ -17,7 +17,8 @@ public record MovimentacaoResponse(
         BigDecimal quantidade,
         Instant ocorridaEm,
         String usuario,
-        String referencia) {
+        String referencia,
+        String observacao) {
 
     public static MovimentacaoResponse from(Movimentacao movimentacao) {
         return new MovimentacaoResponse(
@@ -34,6 +35,7 @@ public record MovimentacaoResponse(
                 movimentacao.getQuantidade(),
                 movimentacao.getOcorridaEm(),
                 movimentacao.getUsuario(),
-                movimentacao.getReferencia());
+                movimentacao.getReferencia(),
+                movimentacao.getObservacao());
     }
 }

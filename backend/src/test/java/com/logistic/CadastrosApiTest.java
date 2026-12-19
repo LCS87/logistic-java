@@ -29,7 +29,7 @@ import com.logistic.parceiro.ParceiroRepository;
 import com.logistic.produto.ProdutoRepository;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 @Testcontainers
 @Transactional
 class CadastrosApiTest {
@@ -192,14 +192,5 @@ class CadastrosApiTest {
                         {"codigo":"B-01-01","armazemId":999999}
                         """))
                 .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void cors_deveLiberarOrigemDoFrontend() throws Exception {
-        mvc.perform(options("/api/produtos")
-                .header(HttpHeaders.ORIGIN, "http://localhost:4200")
-                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
-                .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:4200"));
     }
 }

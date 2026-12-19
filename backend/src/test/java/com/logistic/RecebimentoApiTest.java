@@ -41,7 +41,7 @@ import com.logistic.recebimento.Recebimento;
 import com.logistic.recebimento.RecebimentoRepository;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 @Testcontainers
 @Transactional
 class RecebimentoApiTest {
