@@ -462,4 +462,42 @@ Consequência: sem CORS em produção e uma única URL de acesso; o build de pro
 
 ## Capturas de tela
 
-Serão adicionadas em `docs/screenshots/` conforme as telas forem implementadas.
+Telas do sistema em funcionamento, com dados de demonstração (stack Docker completa).
+
+### Login
+
+![Tela de login](docs/screenshots/login.png)
+
+### Dashboard
+
+![Dashboard com indicadores](docs/screenshots/dashboard.png)
+
+### Recebimentos
+
+![Lista de recebimentos](docs/screenshots/recebimentos.png)
+
+![Detalhe do recebimento com itens e saldo na doca](docs/screenshots/recebimento-detalhe.png)
+
+### Armazenagem
+
+![Saldos disponíveis para armazenagem](docs/screenshots/armazenagem.png)
+
+### Estoque
+
+![Saldos e extrato de movimentações](docs/screenshots/estoque.png)
+
+### Expedição
+
+![Lista de pedidos de saída](docs/screenshots/expedicao.png)
+
+![Detalhe do pedido expedido](docs/screenshots/expedicao-detalhe.png)
+
+### Inventário
+
+![Ajuste de inventário com justificativa](docs/screenshots/inventario.png)
+
+### Cadastros
+
+![Cadastro de produtos](docs/screenshots/produtos.png)
+
+![Localizações por armazém](docs/screenshots/localizacoes.png)
