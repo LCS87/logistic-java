@@ -193,7 +193,7 @@ curl -X POST http://localhost:8080/api/inventario/ajustes \
 | `DB_USER` | `logistic` | Usuário do banco |
 | `DB_PASSWORD` | `logistic` | Senha do banco |
 | `SERVER_PORT` | `8080` | Porta do backend |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Origens liberadas (separadas por vírgula) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:4200,http://127.0.0.1:4200` | Origens liberadas (separadas por vírgula) |
 | `JWT_SECRET` | valor de desenvolvimento | Chave HMAC do JWT (mín. 32 bytes; troque em produção) |
 | `JWT_EXPIRATION` | `PT2H` | Validade do token |
 | `ADMIN_EMAIL` | `admin@logistic.local` | E-mail do admin criado no primeiro start |
