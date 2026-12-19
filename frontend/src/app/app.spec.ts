@@ -26,6 +26,7 @@ describe('App', () => {
     expect(links).toEqual([
       'Recebimentos',
       'Armazenagem',
+      'Estoque',
       'Produtos',
       'Parceiros',
       'Armazéns',

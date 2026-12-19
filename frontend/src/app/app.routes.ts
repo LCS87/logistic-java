@@ -15,6 +15,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/armazenagem/armazenagem-list').then((m) => m.ArmazenagemList),
   },
   {
+    path: 'estoque',
+    loadComponent: () => import('./features/estoque/estoque-page').then((m) => m.EstoquePage),
+  },
+  {
     path: 'produtos',
     loadComponent: () => import('./features/produto/produto-list').then((m) => m.ProdutoList),
   },

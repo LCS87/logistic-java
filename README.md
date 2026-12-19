@@ -12,7 +12,7 @@ Sistema básico de logística: **Recebimento → Armazenagem → Estoque → Ped
 - [x] **Fase 1** — Cadastros (produto, parceiro, armazém e localização)
 - [x] **Fase 2** — Recebimento (conferência, conclusão, estoque na doca e movimentação)
 - [x] **Fase 3** — Armazenagem (saldo da doca para a localização definitiva)
-- [ ] **Fase 4** — Estoque e consulta
+- [x] **Fase 4** — Estoque e consulta (saldos, extrato de movimentações e filtros)
 - [ ] **Fase 5** — Expedição
 - [ ] **Fase 6** — Acabamento (dashboard, inventário, JWT, testes)
 
@@ -80,7 +80,7 @@ cd frontend
 npm start
 ```
 
-Acesse http://localhost:4200. O menu lateral traz **Recebimentos**, **Armazenagem**, **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação. Em Recebimentos é possível criar uma entrada, conferir item a item, concluir (lançando o saldo na doca) e acompanhar o saldo da doca na tela de detalhe. Em Armazenagem o saldo é transferido para a localização definitiva, com registro no livro-razão.
+Acesse http://localhost:4200. O menu lateral traz **Recebimentos**, **Armazenagem**, **Estoque**, **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação. Em Recebimentos é possível criar uma entrada, conferir item a item, concluir (lançando o saldo na doca) e acompanhar o saldo da doca na tela de detalhe. Em Armazenagem o saldo é transferido para a localização definitiva, com registro no livro-razão. Em Estoque há o saldo por produto/localização e o extrato completo de movimentações, ambos com filtros e paginação.
 
 ### 4. Testes
 
@@ -151,6 +151,10 @@ curl "http://localhost:8080/api/estoque?localizacaoId=1&produtoId=1"
 curl -X POST http://localhost:8080/api/armazenagem \
   -H "Content-Type: application/json" \
   -d '{"produtoId":1,"origemId":1,"destinoId":2,"lote":"L-1","quantidade":4}'
+
+# Extrato de movimentações (filtros opcionais: produtoId, tipo, localizacaoId, inicio, fim)
+curl "http://localhost:8080/api/movimentacoes?produtoId=1&page=0&size=20"
+curl "http://localhost:8080/api/movimentacoes?tipo=ARMAZENAGEM"
 ```
 
 ## Configuração
@@ -234,6 +238,7 @@ POST            /api/recebimentos/{id}/concluir
 POST            /api/recebimentos/{id}/cancelar
 GET             /api/estoque?produtoId=&localizacaoId=
 POST            /api/armazenagem
+GET             /api/movimentacoes?produtoId=&tipo=&localizacaoId=&inicio=&fim=
 ```
 
 Status do recebimento: `ABERTO → EM_CONFERENCIA → CONCLUIDO` (ou `CANCELADO`).
@@ -243,7 +248,6 @@ A armazenagem transfere saldo entre localizações e grava uma `movimentacao` do
 ### Fluxo de estoque (planejado)
 
 ```
-GET            /api/movimentacoes
 POST           /api/pedidos-saida
 POST           /api/pedidos-saida/{id}/separar
 POST           /api/pedidos-saida/{id}/expedir
@@ -377,6 +381,12 @@ Consequência: conclusões na mesma doca são serializadas; o saldo nunca sofre 
 Contexto: conclusão de recebimento e armazenagem tocam as mesmas linhas de localização/estoque e poderiam se bloquear mutuamente.
 Decisão: sempre travar localizações em ordem crescente de id antes de tocar em `estoque`.
 Consequência: transações concorrentes adquirem locks na mesma ordem, eliminando deadlocks entre esses fluxos.
+
+### ADR-013: Filtros opcionais com `Specification`
+
+Contexto: parâmetros nulos em HQL (`:param is null`) não têm tipo inferido pelo PostgreSQL e quebram a query.
+Decisão: montar o filtro dinamicamente com `Specification` (Criteria), incluindo apenas os predicados informados.
+Consequência: SQL enxuto e tipado; o `@EntityGraph` continua evitando N+1 nas listagens.
 
 ## Capturas de tela
 

@@ -1,0 +1,151 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Estoque</h1>
+      <p class="page-subtitle">Saldo por produto/localização e extrato completo de movimentações.</p>
+    </div>
+  </header>
+
+  <div class="table-card">
+    <mat-tab-group>
+      <mat-tab label="Saldos">
+        <div class="filter-bar">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Produto</mat-label>
+            <mat-select [value]="filtroProdutoSaldo()" (selectionChange)="onFiltroProdutoSaldo($event)">
+              <mat-option [value]="null">Todos</mat-option>
+              @for (produto of produtos(); track produto.id) {
+                <mat-option [value]="produto.id">{{ produto.sku }} - {{ produto.nome }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Localização</mat-label>
+            <mat-select [value]="filtroLocalizacao()" (selectionChange)="onFiltroLocalizacao($event)">
+              <mat-option [value]="null">Todas</mat-option>
+              @for (localizacao of localizacoes(); track localizacao.id) {
+                <mat-option [value]="localizacao.id">{{ localizacao.codigo }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <table mat-table [dataSource]="saldos()" class="full-width">
+          <ng-container matColumnDef="produto">
+            <th mat-header-cell *matHeaderCellDef>Produto</th>
+            <td mat-cell *matCellDef="let saldo">{{ saldo.produtoSku }} - {{ saldo.produtoNome }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="localizacao">
+            <th mat-header-cell *matHeaderCellDef>Localização</th>
+            <td mat-cell *matCellDef="let saldo">{{ saldo.armazemCodigo }} · {{ saldo.localizacaoCodigo }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="lote">
+            <th mat-header-cell *matHeaderCellDef>Lote</th>
+            <td mat-cell *matCellDef="let saldo">{{ saldo.lote || '—' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="quantidade">
+            <th mat-header-cell *matHeaderCellDef>Quantidade</th>
+            <td mat-cell *matCellDef="let saldo">{{ saldo.quantidade }}</td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="colunasSaldos"></tr>
+          <tr mat-row *matRowDef="let row; columns: colunasSaldos"></tr>
+        </table>
+
+        @if (saldos().length === 0) {
+          <p class="empty">Nenhum saldo encontrado.</p>
+        }
+
+        <mat-paginator
+          [length]="totalSaldos()"
+          [pageSize]="tamanhoSaldos()"
+          [pageIndex]="paginaSaldos()"
+          [pageSizeOptions]="[5, 10, 20, 50]"
+          (page)="onPageSaldos($event)"
+        />
+      </mat-tab>
+
+      <mat-tab label="Movimentações">
+        <div class="filter-bar">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Produto</mat-label>
+            <mat-select [value]="filtroProdutoMov()" (selectionChange)="onFiltroProdutoMov($event)">
+              <mat-option [value]="null">Todos</mat-option>
+              @for (produto of produtos(); track produto.id) {
+                <mat-option [value]="produto.id">{{ produto.sku }} - {{ produto.nome }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Tipo</mat-label>
+            <mat-select [value]="filtroTipo()" (selectionChange)="onFiltroTipo($event)">
+              <mat-option [value]="null">Todos</mat-option>
+              @for (tipo of tipos; track tipo) {
+                <mat-option [value]="tipo">{{ rotuloTipo(tipo) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <table mat-table [dataSource]="movimentacoes()" class="full-width">
+          <ng-container matColumnDef="ocorridaEm">
+            <th mat-header-cell *matHeaderCellDef>Data</th>
+            <td mat-cell *matCellDef="let mov">{{ mov.ocorridaEm | date: 'dd/MM/yyyy HH:mm' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="tipo">
+            <th mat-header-cell *matHeaderCellDef>Tipo</th>
+            <td mat-cell *matCellDef="let mov">{{ rotuloTipo(mov.tipo) }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="produto">
+            <th mat-header-cell *matHeaderCellDef>Produto</th>
+            <td mat-cell *matCellDef="let mov">{{ mov.produtoSku }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="trajeto">
+            <th mat-header-cell *matHeaderCellDef>Trajeto</th>
+            <td mat-cell *matCellDef="let mov">
+              {{ mov.origemCodigo ? mov.origemCodigo + ' → ' : '' }}{{ mov.destinoCodigo }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="lote">
+            <th mat-header-cell *matHeaderCellDef>Lote</th>
+            <td mat-cell *matCellDef="let mov">{{ mov.lote || '—' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="quantidade">
+            <th mat-header-cell *matHeaderCellDef>Qtd.</th>
+            <td mat-cell *matCellDef="let mov">{{ mov.quantidade }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="referencia">
+            <th mat-header-cell *matHeaderCellDef>Referência</th>
+            <td mat-cell *matCellDef="let mov">{{ mov.referencia || '—' }}</td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="colunasMovimentacoes"></tr>
+          <tr mat-row *matRowDef="let row; columns: colunasMovimentacoes"></tr>
+        </table>
+
+        @if (movimentacoes().length === 0) {
+          <p class="empty">Nenhuma movimentação encontrada.</p>
+        }
+
+        <mat-paginator
+          [length]="totalMovimentacoes()"
+          [pageSize]="tamanhoMovimentacoes()"
+          [pageIndex]="paginaMovimentacoes()"
+          [pageSizeOptions]="[5, 10, 20, 50]"
+          (page)="onPageMovimentacoes($event)"
+        />
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+</section>
