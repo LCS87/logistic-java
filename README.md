@@ -13,7 +13,7 @@ Sistema básico de logística: **Recebimento → Armazenagem → Estoque → Ped
 - [x] **Fase 2** — Recebimento (conferência, conclusão, estoque na doca e movimentação)
 - [x] **Fase 3** — Armazenagem (saldo da doca para a localização definitiva)
 - [x] **Fase 4** — Estoque e consulta (saldos, extrato de movimentações e filtros)
-- [ ] **Fase 5** — Expedição
+- [x] **Fase 5** — Expedição (pedido de saída, separação com baixa e despacho)
 - [ ] **Fase 6** — Acabamento (dashboard, inventário, JWT, testes)
 
 ## Escopo (MVP)
@@ -80,7 +80,7 @@ cd frontend
 npm start
 ```
 
-Acesse http://localhost:4200. O menu lateral traz **Recebimentos**, **Armazenagem**, **Estoque**, **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação. Em Recebimentos é possível criar uma entrada, conferir item a item, concluir (lançando o saldo na doca) e acompanhar o saldo da doca na tela de detalhe. Em Armazenagem o saldo é transferido para a localização definitiva, com registro no livro-razão. Em Estoque há o saldo por produto/localização e o extrato completo de movimentações, ambos com filtros e paginação.
+Acesse http://localhost:4200. O menu lateral traz **Recebimentos**, **Armazenagem**, **Estoque**, **Expedição**, **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação. Em Recebimentos é possível criar uma entrada, conferir item a item, concluir (lançando o saldo na doca) e acompanhar o saldo da doca na tela de detalhe. Em Armazenagem o saldo é transferido para a localização definitiva, com registro no livro-razão. Em Estoque há o saldo por produto/localização e o extrato completo de movimentações, ambos com filtros e paginação. Em Expedição o pedido de saída é separado (com baixa de estoque) e despachado com transportadora/placa.
 
 ### 4. Testes
 
@@ -155,6 +155,17 @@ curl -X POST http://localhost:8080/api/armazenagem \
 # Extrato de movimentações (filtros opcionais: produtoId, tipo, localizacaoId, inicio, fim)
 curl "http://localhost:8080/api/movimentacoes?produtoId=1&page=0&size=20"
 curl "http://localhost:8080/api/movimentacoes?tipo=ARMAZENAGEM"
+
+# Pedido de saída (cliente do tipo CLIENTE)
+curl -X POST http://localhost:8080/api/pedidos-saida \
+  -H "Content-Type: application/json" \
+  -d '{"clienteId":2,"itens":[{"produtoId":1,"quantidadeSolicitada":8}]}'
+
+# Separar (baixa o estoque) e expedir
+curl -X POST http://localhost:8080/api/pedidos-saida/1/separar
+curl -X POST http://localhost:8080/api/pedidos-saida/1/expedir \
+  -H "Content-Type: application/json" \
+  -d '{"transportadora":"Transportadora X","placa":"ABC1D23"}'
 ```
 
 ## Configuração
@@ -228,7 +239,7 @@ GET/POST        /api/localizacoes      GET/PUT/DELETE /api/localizacoes/{id}
 Listagens aceitam `page`, `size` e `sort` (ex.: `?page=0&size=20&sort=nome`). Localizações aceitam também `armazemId`.
 O `DELETE` inativa o registro (soft delete); ele não é apagado do banco.
 
-### Recebimento, estoque e armazenagem (Fases 2 e 3, implementados)
+### Operações (Fases 2 a 5, implementadas)
 
 ```
 GET/POST        /api/recebimentos
@@ -239,18 +250,24 @@ POST            /api/recebimentos/{id}/cancelar
 GET             /api/estoque?produtoId=&localizacaoId=
 POST            /api/armazenagem
 GET             /api/movimentacoes?produtoId=&tipo=&localizacaoId=&inicio=&fim=
+POST            /api/pedidos-saida
+GET             /api/pedidos-saida?status=
+GET             /api/pedidos-saida/{id}
+POST            /api/pedidos-saida/{id}/iniciar-separacao
+POST            /api/pedidos-saida/{id}/separar
+POST            /api/pedidos-saida/{id}/expedir
 ```
 
 Status do recebimento: `ABERTO → EM_CONFERENCIA → CONCLUIDO` (ou `CANCELADO`).
-A conclusão grava o saldo na doca e uma `movimentacao` do tipo `ENTRADA` para cada item conferido.
-A armazenagem transfere saldo entre localizações e grava uma `movimentacao` do tipo `ARMAZENAGEM`.
+A conclusão grava o saldo na doca e uma `movimentacao` de `ENTRADA` por item conferido.
+A armazenagem transfere saldo entre localizações e grava uma `movimentacao` de `ARMAZENAGEM`.
 
-### Fluxo de estoque (planejado)
+Status do pedido: `CRIADO → EM_SEPARACAO → SEPARADO → EXPEDIDO`.
+A separação aloca o saldo disponível (ordenado por lote e localização), baixa o estoque e grava uma `movimentacao` de `SAIDA` por alocação. O despacho só é permitido com o pedido `SEPARADO`.
+
+### Dashboard (planejado)
 
 ```
-POST           /api/pedidos-saida
-POST           /api/pedidos-saida/{id}/separar
-POST           /api/pedidos-saida/{id}/expedir
 GET            /api/dashboard
 ```
 
@@ -387,6 +404,13 @@ Consequência: transações concorrentes adquirem locks na mesma ordem, eliminan
 Contexto: parâmetros nulos em HQL (`:param is null`) não têm tipo inferido pelo PostgreSQL e quebram a query.
 Decisão: montar o filtro dinamicamente com `Specification` (Criteria), incluindo apenas os predicados informados.
 Consequência: SQL enxuto e tipado; o `@EntityGraph` continua evitando N+1 nas listagens.
+
+### ADR-014: Separação automática com baixa de estoque
+
+Contexto: o MVP não tem coletor nem endereçamento manual de picking.
+Decisão: na separação, alocar automaticamente os saldos disponíveis (ordem de lote e localização), baixar o estoque e gravar `movimentacao` de `SAIDA` por alocação; se faltar saldo, a transação inteira sofre rollback.
+Consequência: uma única transação garante consistência entre pedido e estoque; o despacho apenas registra a expedição.
+
 
 ## Capturas de tela
 

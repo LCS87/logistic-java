@@ -19,6 +19,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/estoque/estoque-page').then((m) => m.EstoquePage),
   },
   {
+    path: 'expedicao',
+    loadComponent: () => import('./features/pedido-saida/pedido-saida-list').then((m) => m.PedidoSaidaList),
+  },
+  {
+    path: 'expedicao/:id',
+    loadComponent: () => import('./features/pedido-saida/pedido-saida-detail').then((m) => m.PedidoSaidaDetail),
+  },
+  {
     path: 'produtos',
     loadComponent: () => import('./features/produto/produto-list').then((m) => m.ProdutoList),
   },

@@ -104,6 +104,10 @@ body {
   }
 }
 
+.item-row-pedido {
+  grid-template-columns: 2fr 1fr auto;
+}
+
 .card-title {
   margin: 0;
   padding: 1rem 1rem 0;
@@ -197,6 +201,10 @@ body {
   }
 
   .item-row {
+    grid-template-columns: 1fr;
+  }
+
+  .item-row-pedido {
     grid-template-columns: 1fr;
   }
 }

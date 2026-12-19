@@ -23,6 +23,7 @@ export class App {
     { path: '/recebimentos', label: 'Recebimentos' },
     { path: '/armazenagem', label: 'Armazenagem' },
     { path: '/estoque', label: 'Estoque' },
+    { path: '/expedicao', label: 'Expedição' },
     { path: '/produtos', label: 'Produtos' },
     { path: '/parceiros', label: 'Parceiros' },
     { path: '/armazens', label: 'Armazéns' },

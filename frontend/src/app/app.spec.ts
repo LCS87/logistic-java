@@ -27,6 +27,7 @@ describe('App', () => {
       'Recebimentos',
       'Armazenagem',
       'Estoque',
+      'Expedição',
       'Produtos',
       'Parceiros',
       'Armazéns',

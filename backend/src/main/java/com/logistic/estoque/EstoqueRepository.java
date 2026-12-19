@@ -26,6 +26,15 @@ public interface EstoqueRepository extends JpaRepository<Estoque, Long> {
             @Param("localizacaoId") Long localizacaoId,
             @Param("lote") String lote);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select e from Estoque e
+            where e.produto.id = :produtoId
+              and e.quantidade > 0
+            order by e.lote, e.localizacao.id
+            """)
+    java.util.List<Estoque> buscarDisponiveisParaAtualizar(@Param("produtoId") Long produtoId);
+
     @EntityGraph(attributePaths = { "produto", "localizacao", "localizacao.armazem" })
     @Query("""
             select e from Estoque e

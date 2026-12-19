@@ -1,0 +1,86 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <a mat-button routerLink="/expedicao">← Expedição</a>
+      <h1 class="page-title">Pedido #{{ id }}</h1>
+      <p class="page-subtitle">Separação, conferência e despacho.</p>
+    </div>
+    @if (pedido(); as pedido) {
+      <span [class]="classeStatus(pedido.status)">{{ labelStatus(pedido.status) }}</span>
+    }
+  </header>
+
+  @if (pedido(); as pedido) {
+    <div class="detail-card">
+      <div class="detail-grid">
+        <div>
+          <div class="detail-label">Cliente</div>
+          <div class="detail-value">{{ pedido.clienteNome }}</div>
+        </div>
+        <div>
+          <div class="detail-label">Criado em</div>
+          <div class="detail-value">{{ pedido.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</div>
+        </div>
+        @if (pedido.separadoEm) {
+          <div>
+            <div class="detail-label">Separado em</div>
+            <div class="detail-value">{{ pedido.separadoEm | date: 'dd/MM/yyyy HH:mm' }}</div>
+          </div>
+        }
+        @if (pedido.expedicao; as expedicao) {
+          <div>
+            <div class="detail-label">Expedido em</div>
+            <div class="detail-value">{{ expedicao.despachadoEm | date: 'dd/MM/yyyy HH:mm' }}</div>
+          </div>
+          <div>
+            <div class="detail-label">Transportadora</div>
+            <div class="detail-value">{{ expedicao.transportadora || '—' }}</div>
+          </div>
+          <div>
+            <div class="detail-label">Placa</div>
+            <div class="detail-value">{{ expedicao.placa || '—' }}</div>
+          </div>
+        }
+      </div>
+
+      <div class="actions-row">
+        @if (pedido.status === 'CRIADO' || pedido.status === 'EM_SEPARACAO') {
+          <button mat-flat-button type="button" (click)="separar()">Separar</button>
+          <span class="hint">A separação baixa o estoque das localizações com saldo.</span>
+        }
+        @if (pedido.status === 'SEPARADO') {
+          <button mat-flat-button type="button" (click)="expedir()">Expedir</button>
+          <span class="hint">Estoque já baixado. Informe transportadora/placa para despachar.</span>
+        }
+        @if (pedido.status === 'EXPEDIDO') {
+          <span class="hint">Pedido expedido. Nenhuma ação pendente.</span>
+        }
+      </div>
+    </div>
+
+    <div class="table-card">
+      <h2 class="card-title">Itens</h2>
+      <table mat-table [dataSource]="pedido.itens" class="full-width">
+        <ng-container matColumnDef="produto">
+          <th mat-header-cell *matHeaderCellDef>Produto</th>
+          <td mat-cell *matCellDef="let item">{{ item.produtoSku }} - {{ item.produtoNome }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="solicitada">
+          <th mat-header-cell *matHeaderCellDef>Solicitada</th>
+          <td mat-cell *matCellDef="let item">{{ item.quantidadeSolicitada }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="separada">
+          <th mat-header-cell *matHeaderCellDef>Separada</th>
+          <td mat-cell *matCellDef="let item">{{ item.quantidadeSeparada ?? '—' }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+        <tr mat-row *matRowDef="let row; columns: colunas"></tr>
+      </table>
+    </div>
+  } @else {
+    <p class="empty">Carregando pedido...</p>
+  }
+</section>
