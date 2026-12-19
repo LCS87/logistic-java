@@ -1,4 +1,4 @@
-package com.logistic.security;
+package com.logistic.config;
 
 import java.util.Arrays;
 import java.util.List;
