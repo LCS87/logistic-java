@@ -1,0 +1,76 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Recebimentos</h1>
+      <p class="page-subtitle">Entrada de mercadoria: conferência na doca e geração de estoque.</p>
+    </div>
+    <button mat-flat-button type="button" (click)="novo()">Novo recebimento</button>
+  </header>
+
+  <div class="table-card">
+    <div class="filter-bar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Filtrar por status</mat-label>
+        <mat-select [value]="filtroStatus()" (selectionChange)="onFiltro($event)">
+          <mat-option [value]="null">Todos</mat-option>
+          @for (status of statusOpcoes; track status) {
+            <mat-option [value]="status">{{ labelStatus(status) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <table mat-table [dataSource]="recebimentos()" class="full-width">
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef>#</th>
+        <td mat-cell *matCellDef="let recebimento">{{ recebimento.id }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="fornecedor">
+        <th mat-header-cell *matHeaderCellDef>Fornecedor</th>
+        <td mat-cell *matCellDef="let recebimento">{{ recebimento.fornecedorNome }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="destino">
+        <th mat-header-cell *matHeaderCellDef>Destino</th>
+        <td mat-cell *matCellDef="let recebimento">
+          {{ recebimento.armazemCodigo }} · doca {{ recebimento.docaCodigo }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let recebimento">
+          <span [class]="classeStatus(recebimento.status)">{{ labelStatus(recebimento.status) }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="criadoEm">
+        <th mat-header-cell *matHeaderCellDef>Criado em</th>
+        <td mat-cell *matCellDef="let recebimento">{{ recebimento.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let recebimento" class="acoes">
+          <a mat-button [routerLink]="['/recebimentos', recebimento.id]">Abrir</a>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let row; columns: colunas"></tr>
+    </table>
+
+    @if (!carregando() && recebimentos().length === 0) {
+      <p class="empty">Nenhum recebimento registrado.</p>
+    }
+
+    <mat-paginator
+      [length]="total()"
+      [pageSize]="tamanho()"
+      [pageIndex]="pagina()"
+      [pageSizeOptions]="[5, 10, 20, 50]"
+      (page)="onPage($event)"
+    />
+  </div>
+</section>

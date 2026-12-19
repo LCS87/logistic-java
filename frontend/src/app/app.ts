@@ -20,6 +20,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 export class App {
   protected readonly menuAberto = signal(true);
   protected readonly links = [
+    { path: '/recebimentos', label: 'Recebimentos' },
     { path: '/produtos', label: 'Produtos' },
     { path: '/parceiros', label: 'Parceiros' },
     { path: '/armazens', label: 'Armazéns' },

@@ -23,6 +23,6 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     const links = Array.from(compiled.querySelectorAll('a')).map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Produtos', 'Parceiros', 'Armazéns', 'Localizações']);
+    expect(links).toEqual(['Recebimentos', 'Produtos', 'Parceiros', 'Armazéns', 'Localizações']);
   });
 });

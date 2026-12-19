@@ -10,7 +10,7 @@ Sistema básico de logística: **Recebimento → Armazenagem → Estoque → Ped
 
 - [x] **Fase 0** — Setup (backend, frontend, banco, CORS e README)
 - [x] **Fase 1** — Cadastros (produto, parceiro, armazém e localização)
-- [ ] **Fase 2** — Recebimento
+- [x] **Fase 2** — Recebimento (conferência, conclusão, estoque na doca e movimentação)
 - [ ] **Fase 3** — Armazenagem
 - [ ] **Fase 4** — Estoque e consulta
 - [ ] **Fase 5** — Expedição
@@ -80,7 +80,7 @@ cd frontend
 npm start
 ```
 
-Acesse http://localhost:4200. O menu lateral traz as telas de **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação.
+Acesse http://localhost:4200. O menu lateral traz **Recebimentos**, **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação. Em Recebimentos é possível criar uma entrada, conferir item a item, concluir (lançando o saldo na doca) e acompanhar o saldo da doca na tela de detalhe.
 
 ### 4. Testes
 
@@ -130,6 +130,22 @@ curl "http://localhost:8080/api/localizacoes?armazemId=1"
 
 # Inativar um produto (soft delete)
 curl -X DELETE http://localhost:8080/api/produtos/1
+
+# Recebimento: criar com itens (fornecedorId, armazemId e docaId precisam existir)
+curl -X POST http://localhost:8080/api/recebimentos \
+  -H "Content-Type: application/json" \
+  -d '{"fornecedorId":1,"armazemId":1,"docaId":1,"itens":[{"produtoId":1,"lote":"L-1","quantidadeEsperada":5}]}'
+
+# Conferir o item 1 do recebimento 1
+curl -X POST http://localhost:8080/api/recebimentos/1/itens/1/conferir \
+  -H "Content-Type: application/json" \
+  -d '{"quantidadeConferida":5}'
+
+# Concluir: gera saldo na doca + movimentação de ENTRADA
+curl -X POST http://localhost:8080/api/recebimentos/1/concluir
+
+# Saldo por localização (doca) e produto
+curl "http://localhost:8080/api/estoque?localizacaoId=1&produtoId=1"
 ```
 
 ## Configuração
@@ -203,14 +219,24 @@ GET/POST        /api/localizacoes      GET/PUT/DELETE /api/localizacoes/{id}
 Listagens aceitam `page`, `size` e `sort` (ex.: `?page=0&size=20&sort=nome`). Localizações aceitam também `armazemId`.
 O `DELETE` inativa o registro (soft delete); ele não é apagado do banco.
 
+### Recebimento e estoque (Fase 2, implementados)
+
+```
+GET/POST        /api/recebimentos
+GET             /api/recebimentos/{id}
+POST            /api/recebimentos/{id}/itens/{itemId}/conferir
+POST            /api/recebimentos/{id}/concluir
+POST            /api/recebimentos/{id}/cancelar
+GET             /api/estoque?produtoId=&localizacaoId=
+```
+
+Status do recebimento: `ABERTO → EM_CONFERENCIA → CONCLUIDO` (ou `CANCELADO`).
+A conclusão grava o saldo na doca e uma `movimentacao` do tipo `ENTRADA` para cada item conferido.
+
 ### Fluxo de estoque (planejado)
 
 ```
-POST           /api/recebimentos
-POST           /api/recebimentos/{id}/itens/{itemId}/conferir
-POST           /api/recebimentos/{id}/concluir
 POST           /api/armazenagem            (produto, origem, destino, qtd)
-GET            /api/estoque?produto=&localizacao=
 GET            /api/movimentacoes
 POST           /api/pedidos-saida
 POST           /api/pedidos-saida/{id}/separar
@@ -327,6 +353,18 @@ Consequência: histórico preservado; as listas mostram o status e o front ofere
 Contexto: precisamos de tabelas, paginação, selects e diálogos consistentes.
 Decisão: Angular Material 22 com componentes standalone e formulários reativos tipados (`NonNullableFormBuilder`).
 Consequência: UI consistente sem CSS próprio extenso; o tema fica em `angular.json`.
+
+### ADR-010: Estoque materializado + livro-razão
+
+Contexto: o saldo precisa ser consultado rápido, mas toda alteração precisa ser rastreável.
+Decisão: manter a tabela `estoque` (saldo por produto/localização/lote) e gravar cada alteração em `movimentacao`.
+Consequência: consulta rápida e histórico completo; o saldo pode ser reconstruído a partir das movimentações.
+
+### ADR-011: Concorrência no recebimento
+
+Contexto: duas conclusões simultâneas não podem duplicar saldo.
+Decisão: lock pessimista na linha do recebimento e na localização de doca durante a conclusão, além de `@Version` em `estoque` e `recebimento`.
+Consequência: conclusões na mesma doca são serializadas; o saldo nunca sofre lost update, ao custo de menos paralelismo na doca.
 
 ## Capturas de tela
 

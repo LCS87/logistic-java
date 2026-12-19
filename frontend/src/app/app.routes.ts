@@ -1,7 +1,15 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'produtos' },
+  { path: '', pathMatch: 'full', redirectTo: 'recebimentos' },
+  {
+    path: 'recebimentos',
+    loadComponent: () => import('./features/recebimento/recebimento-list').then((m) => m.RecebimentoList),
+  },
+  {
+    path: 'recebimentos/:id',
+    loadComponent: () => import('./features/recebimento/recebimento-detail').then((m) => m.RecebimentoDetail),
+  },
   {
     path: 'produtos',
     loadComponent: () => import('./features/produto/produto-list').then((m) => m.ProdutoList),
