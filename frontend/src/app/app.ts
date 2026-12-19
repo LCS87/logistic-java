@@ -21,6 +21,7 @@ export class App {
   protected readonly menuAberto = signal(true);
   protected readonly links = [
     { path: '/recebimentos', label: 'Recebimentos' },
+    { path: '/armazenagem', label: 'Armazenagem' },
     { path: '/produtos', label: 'Produtos' },
     { path: '/parceiros', label: 'Parceiros' },
     { path: '/armazens', label: 'Armazéns' },

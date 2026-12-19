@@ -76,6 +76,11 @@ public class Movimentacao {
         return new Movimentacao(TipoMovimentacao.ENTRADA, produto, null, destino, lote, quantidade, referencia);
     }
 
+    public static Movimentacao armazenagem(Produto produto, Localizacao origem, Localizacao destino,
+            String lote, BigDecimal quantidade) {
+        return new Movimentacao(TipoMovimentacao.ARMAZENAGEM, produto, origem, destino, lote, quantidade, null);
+    }
+
     public Long getId() {
         return id;
     }

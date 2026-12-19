@@ -1,0 +1,54 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Armazenagem</h1>
+      <p class="page-subtitle">Mova o saldo da doca para a localização definitiva. Cada movimento entra no livro-razão.</p>
+    </div>
+  </header>
+
+  <div class="table-card">
+    <table mat-table [dataSource]="saldos()" class="full-width">
+      <ng-container matColumnDef="produto">
+        <th mat-header-cell *matHeaderCellDef>Produto</th>
+        <td mat-cell *matCellDef="let saldo">{{ saldo.produtoSku }} - {{ saldo.produtoNome }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="localizacao">
+        <th mat-header-cell *matHeaderCellDef>Localização</th>
+        <td mat-cell *matCellDef="let saldo">{{ saldo.armazemCodigo }} · {{ saldo.localizacaoCodigo }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="lote">
+        <th mat-header-cell *matHeaderCellDef>Lote</th>
+        <td mat-cell *matCellDef="let saldo">{{ saldo.lote || '—' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="quantidade">
+        <th mat-header-cell *matHeaderCellDef>Saldo</th>
+        <td mat-cell *matCellDef="let saldo">{{ saldo.quantidade }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let saldo" class="acoes">
+          <button mat-button type="button" (click)="abrir(saldo)">Mover</button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let row; columns: colunas"></tr>
+    </table>
+
+    @if (!carregando() && saldos().length === 0) {
+      <p class="empty">Nenhum saldo para armazenar. Conclua um recebimento primeiro.</p>
+    }
+
+    <mat-paginator
+      [length]="total()"
+      [pageSize]="tamanho()"
+      [pageIndex]="pagina()"
+      [pageSizeOptions]="[5, 10, 20, 50]"
+      (page)="onPage($event)"
+    />
+  </div>
+</section>

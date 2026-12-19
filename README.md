@@ -11,7 +11,7 @@ Sistema básico de logística: **Recebimento → Armazenagem → Estoque → Ped
 - [x] **Fase 0** — Setup (backend, frontend, banco, CORS e README)
 - [x] **Fase 1** — Cadastros (produto, parceiro, armazém e localização)
 - [x] **Fase 2** — Recebimento (conferência, conclusão, estoque na doca e movimentação)
-- [ ] **Fase 3** — Armazenagem
+- [x] **Fase 3** — Armazenagem (saldo da doca para a localização definitiva)
 - [ ] **Fase 4** — Estoque e consulta
 - [ ] **Fase 5** — Expedição
 - [ ] **Fase 6** — Acabamento (dashboard, inventário, JWT, testes)
@@ -80,7 +80,7 @@ cd frontend
 npm start
 ```
 
-Acesse http://localhost:4200. O menu lateral traz **Recebimentos**, **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação. Em Recebimentos é possível criar uma entrada, conferir item a item, concluir (lançando o saldo na doca) e acompanhar o saldo da doca na tela de detalhe.
+Acesse http://localhost:4200. O menu lateral traz **Recebimentos**, **Armazenagem**, **Produtos**, **Parceiros**, **Armazéns** e **Localizações**, com listagem paginada, cadastro, edição e inativação. Em Recebimentos é possível criar uma entrada, conferir item a item, concluir (lançando o saldo na doca) e acompanhar o saldo da doca na tela de detalhe. Em Armazenagem o saldo é transferido para a localização definitiva, com registro no livro-razão.
 
 ### 4. Testes
 
@@ -146,6 +146,11 @@ curl -X POST http://localhost:8080/api/recebimentos/1/concluir
 
 # Saldo por localização (doca) e produto
 curl "http://localhost:8080/api/estoque?localizacaoId=1&produtoId=1"
+
+# Armazenagem: mover 4 unidades da doca (origem 1) para a prateleira (destino 2)
+curl -X POST http://localhost:8080/api/armazenagem \
+  -H "Content-Type: application/json" \
+  -d '{"produtoId":1,"origemId":1,"destinoId":2,"lote":"L-1","quantidade":4}'
 ```
 
 ## Configuração
@@ -219,7 +224,7 @@ GET/POST        /api/localizacoes      GET/PUT/DELETE /api/localizacoes/{id}
 Listagens aceitam `page`, `size` e `sort` (ex.: `?page=0&size=20&sort=nome`). Localizações aceitam também `armazemId`.
 O `DELETE` inativa o registro (soft delete); ele não é apagado do banco.
 
-### Recebimento e estoque (Fase 2, implementados)
+### Recebimento, estoque e armazenagem (Fases 2 e 3, implementados)
 
 ```
 GET/POST        /api/recebimentos
@@ -228,15 +233,16 @@ POST            /api/recebimentos/{id}/itens/{itemId}/conferir
 POST            /api/recebimentos/{id}/concluir
 POST            /api/recebimentos/{id}/cancelar
 GET             /api/estoque?produtoId=&localizacaoId=
+POST            /api/armazenagem
 ```
 
 Status do recebimento: `ABERTO → EM_CONFERENCIA → CONCLUIDO` (ou `CANCELADO`).
 A conclusão grava o saldo na doca e uma `movimentacao` do tipo `ENTRADA` para cada item conferido.
+A armazenagem transfere saldo entre localizações e grava uma `movimentacao` do tipo `ARMAZENAGEM`.
 
 ### Fluxo de estoque (planejado)
 
 ```
-POST           /api/armazenagem            (produto, origem, destino, qtd)
 GET            /api/movimentacoes
 POST           /api/pedidos-saida
 POST           /api/pedidos-saida/{id}/separar
@@ -365,6 +371,12 @@ Consequência: consulta rápida e histórico completo; o saldo pode ser reconstr
 Contexto: duas conclusões simultâneas não podem duplicar saldo.
 Decisão: lock pessimista na linha do recebimento e na localização de doca durante a conclusão, além de `@Version` em `estoque` e `recebimento`.
 Consequência: conclusões na mesma doca são serializadas; o saldo nunca sofre lost update, ao custo de menos paralelismo na doca.
+
+### ADR-012: Ordem determinística de locks
+
+Contexto: conclusão de recebimento e armazenagem tocam as mesmas linhas de localização/estoque e poderiam se bloquear mutuamente.
+Decisão: sempre travar localizações em ordem crescente de id antes de tocar em `estoque`.
+Consequência: transações concorrentes adquirem locks na mesma ordem, eliminando deadlocks entre esses fluxos.
 
 ## Capturas de tela
 
