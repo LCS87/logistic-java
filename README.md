@@ -16,6 +16,12 @@ Sistema básico de logística: **Recebimento → Armazenagem → Estoque → Ped
 - [x] **Fase 5** — Expedição (pedido de saída, separação com baixa e despacho)
 - [x] **Fase 6** — Acabamento (dashboard, inventário, JWT com perfis, deploy Docker e testes)
 
+## Qualidade
+
+- **Backend**: 25 testes de integração (JUnit 5 + Testcontainers com PostgreSQL real).
+- **Frontend**: testes com Vitest e build de produção.
+- **Validação manual**: fluxos de cadastro, recebimento, armazenagem, estoque, expedição, inventário, login e stack Docker completa testados em navegador.
+
 ## Escopo (MVP)
 
 | Módulo | O que faz |
@@ -34,10 +40,23 @@ Fora do MVP: roteirização, integração com transportadora, nota fiscal, colet
 
 ```
 logistic-java/
-├── backend/            Spring Boot (pacotes por módulo)
-├── frontend/           Angular (features por módulo)
-├── docs/               Documentação complementar
-├── docker-compose.yml  PostgreSQL
+├── backend/                  Spring Boot 4 + Java 21
+│   ├── src/main/java/com/logistic/
+│   │   ├── auth/ security/ usuario/     login JWT e perfis
+│   │   ├── produto/ parceiro/ armazem/ localizacao/
+│   │   ├── recebimento/ armazenagem/ estoque/ movimentacao/
+│   │   ├── pedido/ inventario/ dashboard/
+│   │   └── shared/ config/
+│   ├── src/main/resources/db/migration/  migrations Flyway (V1..V6)
+│   └── Dockerfile
+├── frontend/                 Angular 22 + Material
+│   ├── src/app/core/         auth, serviços e modelos compartilhados
+│   ├── src/app/features/      uma pasta por módulo (telas e diálogos)
+│   ├── src/app/layout/        shell autenticado
+│   ├── src/app/shared/        componentes reutilizáveis
+│   └── Dockerfile / nginx.conf
+├── docs/screenshots/         capturas de tela
+├── docker-compose.yml        Postgres (perfil full: backend + frontend)
 └── README.md
 ```
 
@@ -69,7 +88,6 @@ cd backend
 
 - API: http://localhost:8080
 - Health: http://localhost:8080/actuator/health
-- Ping: http://localhost:8080/api/ping
 
 As migrations do Flyway rodam automaticamente na inicialização (`src/main/resources/db/migration`).
 
